@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>专业实时变声器</title>
+
+<style>
+body{
+  background:#0e1116;
+  color:white;
+  font-family:sans-serif;
+  text-align:center;
+  padding:20px;
+}
+
+.panel{
+  background:#1b1f2a;
+  padding:15px;
+  border-radius:12px;
+  max-width:500px;
+  margin:auto;
+}
+
+button{
+  padding:10px 12px;
+  margin:6px;
+  border:none;
+  border-radius:8px;
+  background:#2d6cdf;
+  color:white;
+  cursor:pointer;
+}
+
+button:active{transform:scale(0.97)}
+
+.row{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🎤 专业实时变声器（Worklet版）</h2>
+
+<div class="panel">
+
+<button onclick="start()">🎙 开启麦克风</button>
+
+<div class="row">
+  <button onclick="setMode('normal')">原声</button>
+  <button onclick="setMode('female')">女声增强</button>
+  <button onclick="setMode('male')">男声增强</button>
+  <button onclick="setMode('robot')">机器人</button>
+  <button onclick="setMode('phone')">电话音</button>
+</div>
+
+<p>当前模式：<span id="mode">normal</span></p>
+
+</div>
+
+<script>
+let ctx, stream, node;
+let mode = "normal";
+
+function setMode(m){
+  mode = m;
+  document.getElementById("mode").innerText = m;
+  if(node) node.port.postMessage({mode});
+}
+
+async function start(){
+
+  stream = await navigator.mediaDevices.getUserMedia({audio:true});
+
+  ctx = new AudioContext();
+  await ctx.resume();
+
+  await ctx.audioWorklet.addModule("worklet.js");
+
+  const source = ctx.createMediaStreamSource(stream);
+
+  node = new AudioWorkletNode(ctx, "voice-processor");
+
+  node.port.postMessage({mode});
+
+  source.connect(node);
+  node.connect(ctx.destination);
+
+  alert("专业变声器已启动");
+}
+</script>
+
+</body>
+</html>
